@@ -1,7 +1,7 @@
 {
   "id": "hollow-halls-progression",
   "name": "Hollow Halls Progression",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "dll": "hollow-halls-progression.dll",
   "side": "both",
   "api": 2,
