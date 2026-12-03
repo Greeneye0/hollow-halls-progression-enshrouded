@@ -30,9 +30,9 @@ constexpr double kFixed = 4294967296.0;
 
 // The player system and the teleport-apply system, and the entity iterator both call per entity.
 constexpr char kPlayerPattern[] =
-    "48 89 4C 24 08 55 53 48 8D AC 24 E8 F5 FF FF 48 81 EC 18 0B 00 00 41 B8 B0 05 00 00 "
-    "48 8D 55 F0 48 8B D9 E8 ?? ?? ?? ?? 41 B8 B0 05 00 00 48 8D 55 F0 48 8B CB E8 ?? ?? ?? ?? "
-    "84 C0 0F 84 ?? ?? ?? ??";
+    "48 89 4C 24 08 55 53 48 8D AC 24 ?? F5 FF FF 48 81 EC ?? 0B 00 00 41 B8 ?? 05 00 00 "
+    "48 8D 55 F0 48 8B D9 E8 ?? ?? ?? ?? 41 B8 ?? 05 00 00 48 8D 55 F0 48 8B CB E8 ?? ?? ?? ?? "
+    "84 C0 0F 84 ?? ?? ?? ??";  // frame and block sizes wildcarded: the block grew 0x5b0 -> 0x5c8 on 2026-12-01
 constexpr char kApplyPattern[] =
     "40 55 56 48 8D AC 24 A8 FD FF FF 48 81 EC 58 03 00 00 41 B8 B0 01 00 00 48 8D 55 90 "
     "48 8B F1 E8 ?? ?? ?? ?? 41 B8 B0 01 00 00 48 8D 55 90 48 8B CE E8 ?? ?? ?? ?? 84 C0 "
@@ -575,6 +575,52 @@ void DevGoto() {}
 void DevPlayers(void*) {}
 #endif
 
+// A player's Transform (int64 x, y, z with 32 fraction bits, a unit quaternion at +0x18). Its type number was 133 up
+// to the 11-04 build; type numbers change with builds and sessions (the 2026-12-01 patch moved it, and beacon travel
+// then waited silently), so it is found on the player: the first type holding a world position and a unit rotation.
+uint16_t g_transformType = 133;
+void* g_transformStorage = nullptr;
+void* TransformIfValid(void* storage, uint16_t type, uint32_t id) {
+    __try {
+        void* ref[2]{};
+        g_component(ref, storage, &type, id);
+        const auto* t = static_cast<const uint8_t*>(ref[0]);
+        if (!t) return nullptr;
+        float norm = 0;
+        for (int i = 0; i < 4; ++i) { const float q = *reinterpret_cast<const float*>(t + 0x18 + i * 4); norm += q * q; }
+        const double x = static_cast<double>(*reinterpret_cast<const int64_t*>(t)) / kFixed;
+        const double y = static_cast<double>(*reinterpret_cast<const int64_t*>(t + 8)) / kFixed;
+        const double z = static_cast<double>(*reinterpret_cast<const int64_t*>(t + 0x10)) / kFixed;
+        if (!(norm > 0.95f && norm < 1.05f)) return nullptr;
+        if (!(x > 100 && x < 12000 && z > 100 && z < 12000 && y > -500 && y < 3000)) return nullptr;
+        return ref[0];
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return nullptr;
+    }
+}
+void* PlayerTransform(void* storage, uint32_t id) {
+    if (!g_component || !storage || !id) return nullptr;
+    if (storage == g_transformStorage || !g_transformStorage)
+        if (void* t = TransformIfValid(storage, g_transformType, id)) {
+            g_transformStorage = storage;
+            return t;
+        }
+    static uint64_t triedAt = 0;
+    const uint64_t now = GetTickCount64();
+    if (storage == g_transformStorage && now - triedAt < 5000) return nullptr;
+    triedAt = now;
+    for (uint16_t type = 1; type < 640; ++type)
+        if (void* t = TransformIfValid(storage, type, id)) {
+            char line[120];
+            sprintf_s(line, "Hollow Halls Progression: player transform is component type %u in this world (was %u)", type, g_transformType);
+            Log(line);
+            g_transformType = type;
+            g_transformStorage = storage;
+            return t;
+        }
+    return nullptr;
+}
+
 // The player system, per player: a waiting request queues the game's Teleport component, the same one
 // its own TeleportToTarget uses, at this ECS safe point. ApplyTick then supplies the destination.
 void PlayerTick(void* ctx) {
@@ -583,9 +629,8 @@ void PlayerTick(void* ctx) {
     void* storage = Storage(ctx);
     // Every player passes the player system every tick: its transform gives its position.
     // (The teleport-apply system only passes players with a teleport under way.)
-    uint16_t transformType = 133;
     void* transformRef[2]{};
-    if (id && id <= 16) g_component(transformRef, storage, &transformType, id);
+    if (id && id <= 16) transformRef[0] = PlayerTransform(storage, id);
     if (transformRef[0]) Observe(id, transformRef[0]);
     const uint64_t now = GetTickCount64();
     std::lock_guard guard(g_lock);
@@ -707,7 +752,7 @@ int Chat(void* store, uint8_t type, uint64_t* text, uint32_t senderHandle, uint6
     if (client && store == at<void*>(client, 0xf8)) {
         // This player's own chat: answers to its own questions go to the client side; every
         // protocol line is kept out of the chat window.
-        const auto own = at<uint32_t>(client, 0x466b44);
+        const auto own = at<uint32_t>(client, 0x46a154);  // 0x466b44 before the 2026-12-01 patch
         if (own && senderHandle == own && !line.starts_with("/hhh1") && !line.starts_with("/hhq1") && !line.starts_with("/hht1"))
             if (auto handler = g_answers.load()) handler(line);
         return 2;

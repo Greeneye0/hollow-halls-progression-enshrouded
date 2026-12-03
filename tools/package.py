@@ -27,6 +27,10 @@ files = [
     (os.path.join(ROOT, 'dist', 'README.txt'), 'README.txt'),
     (os.path.join(ROOT, 'LICENSE'), 'LICENSE'),
 ]
+# greeneye/linux/: the Linux guide and the chain example (GreeneyeLoader/tools/linux_files.py)
+sys.path.insert(0, os.path.join(ROOT, '..', 'GreeneyeLoader', 'tools'))
+import linux_files  # noqa: E402
+files += linux_files.entries()
 for name in sorted(os.listdir(os.path.join(ROOT, 'loading'))):
     if name.endswith('.jpg'):
         files.append((os.path.join(ROOT, 'loading', name), MOD + 'loading/' + name))

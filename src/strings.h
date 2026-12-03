@@ -19,6 +19,8 @@ enum Id {
     Travelling, // one %u: the beacon's number
     Locked, Busy, Checking, Missing, Failed, Reset,
     LoadingPercent, // the loading screen's progress, printf with the percent (0-100)
+    ImpactFilling,  // the game's impact pool (every hit) filling up: printf with the percent (0-100)
+    ImpactFull,     // that pool full: no hits land until the world is rejoined
     IdCount
 };
 
@@ -34,7 +36,9 @@ inline constexpr const char* kTexts[size_t(Lang::count)][IdCount] = {
  "This server does not run Hollow Halls Progression, so beacon travel is unavailable here. The server needs the mod installed too.",
  "The journey to the Return Beacon could not be completed.",
  "Boss defeated. Your Return Beacons in this dungeon have been reset.",
- "Loading… %d%%"},
+ "Loading… %d%%",
+ "The game's combat memory is %d%% full and still filling. Once it is full, no hits land, yours or the enemies'. Rejoin the world soon to clear it.",
+ "The game's combat memory is full: no hits land, yours or the enemies'. Rejoin the world to clear it."},
 // fr
 {"Hollow Halls Progression",
  "Balise de retour",
@@ -46,7 +50,9 @@ inline constexpr const char* kTexts[size_t(Lang::count)][IdCount] = {
  "Ce serveur n'utilise pas Hollow Halls Progression : le voyage vers les balises n'est pas disponible ici. Le mod doit aussi être installé sur le serveur.",
  "Le voyage vers la balise de retour n'a pas pu aboutir.",
  "Boss vaincu. Vos balises de retour de ce donjon ont été réinitialisées.",
- "Chargement… %d %%"},
+ "Chargement… %d %%",
+ "La mémoire de combat du jeu est pleine à %d %% et continue de se remplir. Une fois pleine, aucun coup ne porte, ni les vôtres ni ceux des ennemis. Rejoignez bientôt le monde pour la vider.",
+ "La mémoire de combat du jeu est pleine : aucun coup ne porte, ni les vôtres ni ceux des ennemis. Rejoignez le monde pour la vider."},
 // it
 {"Hollow Halls Progression",
  "Faro di ritorno",
@@ -58,7 +64,9 @@ inline constexpr const char* kTexts[size_t(Lang::count)][IdCount] = {
  "Questo server non usa Hollow Halls Progression, quindi il viaggio verso i fari non è disponibile qui. Anche il server deve avere la mod installata.",
  "Il viaggio verso il faro di ritorno non è riuscito.",
  "Boss sconfitto. I tuoi fari di ritorno in questo dungeon sono stati azzerati.",
- "Caricamento… %d%%"},
+ "Caricamento… %d%%",
+ "La memoria di combattimento del gioco è piena al %d%% e continua a riempirsi. Quando sarà piena, nessun colpo andrà a segno, né tuo né dei nemici. Rientra presto nel mondo per svuotarla.",
+ "La memoria di combattimento del gioco è piena: nessun colpo va a segno, né tuo né dei nemici. Rientra nel mondo per svuotarla."},
 // de
 {"Hollow Halls Progression",
  "Rückkehrleuchtfeuer",
@@ -70,7 +78,9 @@ inline constexpr const char* kTexts[size_t(Lang::count)][IdCount] = {
  "Dieser Server verwendet Hollow Halls Progression nicht, daher ist die Reise zu Leuchtfeuern hier nicht verfügbar. Der Mod muss auch auf dem Server installiert sein.",
  "Die Reise zum Rückkehrleuchtfeuer konnte nicht abgeschlossen werden.",
  "Boss besiegt. Deine Rückkehrleuchtfeuer in diesem Dungeon wurden zurückgesetzt.",
- "Wird geladen … %d %%"},
+ "Wird geladen … %d %%",
+ "Der Kampfspeicher des Spiels ist zu %d %% voll und füllt sich weiter. Ist er voll, trifft kein Schlag mehr, weder deiner noch der der Gegner. Betritt die Welt bald neu, um ihn zu leeren.",
+ "Der Kampfspeicher des Spiels ist voll: Kein Schlag trifft mehr, weder deiner noch der der Gegner. Betritt die Welt neu, um ihn zu leeren."},
 // es
 {"Hollow Halls Progression",
  "Baliza de regreso",
@@ -82,7 +92,9 @@ inline constexpr const char* kTexts[size_t(Lang::count)][IdCount] = {
  "Este servidor no usa Hollow Halls Progression, así que el viaje a las balizas no está disponible aquí. El servidor también necesita el mod.",
  "No se pudo completar el viaje a la baliza de regreso.",
  "Jefe derrotado. Tus balizas de regreso de esta mazmorra se han reiniciado.",
- "Cargando… %d %%"},
+ "Cargando… %d %%",
+ "La memoria de combate del juego está al %d %% y sigue llenándose. Cuando se llene, ningún golpe acertará, ni los tuyos ni los de los enemigos. Vuelve a entrar al mundo pronto para vaciarla.",
+ "La memoria de combate del juego está llena: ningún golpe acierta, ni los tuyos ni los de los enemigos. Vuelve a entrar al mundo para vaciarla."},
 // ja
 {"Hollow Halls Progression",
  "帰還のビーコン",
@@ -94,7 +106,9 @@ inline constexpr const char* kTexts[size_t(Lang::count)][IdCount] = {
  "このサーバーでは Hollow Halls Progression が動作していないため、ここではビーコンへの移動は使えません。サーバーにもMODのインストールが必要です。",
  "帰還のビーコンへの移動を完了できませんでした。",
  "ボスを倒しました。このダンジョンの帰還のビーコンはリセットされました。",
- "読み込み中… %d%%"},
+ "読み込み中… %d%%",
+ "ゲームの戦闘用メモリが%d%%まで埋まり、まだ増えています。満杯になると、あなたの攻撃も敵の攻撃も当たらなくなります。早めにワールドに入り直してください。",
+ "ゲームの戦闘用メモリが満杯です。あなたの攻撃も敵の攻撃も当たりません。ワールドに入り直すと解消されます。"},
 // ko
 {"Hollow Halls Progression",
  "귀환 신호기",
@@ -106,7 +120,9 @@ inline constexpr const char* kTexts[size_t(Lang::count)][IdCount] = {
  "이 서버는 Hollow Halls Progression을 사용하지 않아 여기서는 신호기 이동을 할 수 없습니다. 서버에도 모드를 설치해야 합니다.",
  "귀환 신호기로 이동하지 못했습니다.",
  "보스를 처치했습니다. 이 던전의 귀환 신호기가 초기화되었습니다.",
- "불러오는 중… %d%%"},
+ "불러오는 중… %d%%",
+ "게임의 전투 메모리가 %d%% 찼으며 계속 차고 있습니다. 가득 차면 당신의 공격도 적의 공격도 맞지 않습니다. 곧 월드에 다시 접속해 비워 주세요.",
+ "게임의 전투 메모리가 가득 찼습니다. 당신의 공격도 적의 공격도 맞지 않습니다. 월드에 다시 접속하면 해결됩니다."},
 // pl
 {"Hollow Halls Progression",
  "Latarnia powrotu",
@@ -118,7 +134,9 @@ inline constexpr const char* kTexts[size_t(Lang::count)][IdCount] = {
  "Ten serwer nie używa Hollow Halls Progression, więc podróż do latarni jest tu niedostępna. Mod musi być zainstalowany także na serwerze.",
  "Nie udało się ukończyć podróży do latarni powrotu.",
  "Boss pokonany. Twoje latarnie powrotu w tym lochu zostały zresetowane.",
- "Wczytywanie… %d%%"},
+ "Wczytywanie… %d%%",
+ "Pamięć walki gry jest zapełniona w %d%% i nadal się zapełnia. Gdy się zapełni, żaden cios nie trafi – ani twój, ani wrogów. Wkrótce wejdź ponownie do świata, aby ją opróżnić.",
+ "Pamięć walki gry jest pełna: żaden cios nie trafia – ani twój, ani wrogów. Wejdź ponownie do świata, aby ją opróżnić."},
 // pt (Brazil)
 {"Hollow Halls Progression",
  "Farol de Retorno",
@@ -130,7 +148,9 @@ inline constexpr const char* kTexts[size_t(Lang::count)][IdCount] = {
  "Este servidor não usa o Hollow Halls Progression, então a viagem aos faróis não está disponível aqui. O servidor também precisa do mod instalado.",
  "Não foi possível concluir a viagem ao Farol de Retorno.",
  "Chefe derrotado. Seus Faróis de Retorno nesta masmorra foram redefinidos.",
- "Carregando… %d%%"},
+ "Carregando… %d%%",
+ "A memória de combate do jogo está %d%% cheia e continua enchendo. Quando encher, nenhum golpe acertará, nem os seus nem os dos inimigos. Entre de novo no mundo em breve para esvaziá-la.",
+ "A memória de combate do jogo está cheia: nenhum golpe acerta, nem os seus nem os dos inimigos. Entre de novo no mundo para esvaziá-la."},
 // ru
 {"Hollow Halls Progression",
  "Маяк возвращения",
@@ -142,7 +162,9 @@ inline constexpr const char* kTexts[size_t(Lang::count)][IdCount] = {
  "Этот сервер не использует Hollow Halls Progression, поэтому перемещение к маякам здесь недоступно. Мод должен быть установлен и на сервере.",
  "Не удалось завершить перемещение к маяку возвращения.",
  "Босс побеждён. Ваши маяки возвращения в этом подземелье сброшены.",
- "Загрузка… %d%%"},
+ "Загрузка… %d%%",
+ "Боевая память игры заполнена на %d%% и продолжает заполняться. Когда она заполнится, ни ваши удары, ни удары врагов не будут попадать. Скоро перезайдите в мир, чтобы очистить её.",
+ "Боевая память игры заполнена: ни ваши удары, ни удары врагов не попадают. Перезайдите в мир, чтобы очистить её."},
 // zh-hans
 {"Hollow Halls Progression",
  "回归信标",
@@ -154,7 +176,9 @@ inline constexpr const char* kTexts[size_t(Lang::count)][IdCount] = {
  "此服务器未运行 Hollow Halls Progression，因此这里无法使用信标传送。服务器也需要安装此模组。",
  "无法完成前往回归信标的传送。",
  "已击败首领。你在此地下城的回归信标已重置。",
- "加载中… %d%%"},
+ "加载中… %d%%",
+ "游戏的战斗内存已占用 %d%%，且仍在增加。占满后，你和敌人的攻击都将无法命中。请尽快重新进入世界以清空它。",
+ "游戏的战斗内存已满：你和敌人的攻击都无法命中。重新进入世界即可清空。"},
 // zh-hant
 {"Hollow Halls Progression",
  "回歸信標",
@@ -166,7 +190,9 @@ inline constexpr const char* kTexts[size_t(Lang::count)][IdCount] = {
  "此伺服器未執行 Hollow Halls Progression，因此這裡無法使用信標傳送。伺服器也需要安裝此模組。",
  "無法完成前往回歸信標的傳送。",
  "已擊敗首領。你在此地城的回歸信標已重置。",
- "載入中… %d%%"},
+ "載入中… %d%%",
+ "遊戲的戰鬥記憶體已使用 %d%%，且仍在增加。用滿後，你和敵人的攻擊都將無法命中。請盡快重新進入世界以清空它。",
+ "遊戲的戰鬥記憶體已滿：你和敵人的攻擊都無法命中。重新進入世界即可清空。"},
 // tr
 {"Hollow Halls Progression",
  "Dönüş İşareti",
@@ -178,7 +204,9 @@ inline constexpr const char* kTexts[size_t(Lang::count)][IdCount] = {
  "Bu sunucu Hollow Halls Progression kullanmıyor, bu yüzden burada işaretlere yolculuk yapılamaz. Modun sunucuya da kurulması gerekir.",
  "Dönüş İşaretine yolculuk tamamlanamadı.",
  "Boss yenildi. Bu zindandaki Dönüş İşaretlerin sıfırlandı.",
- "Yükleniyor… %%%d"},
+ "Yükleniyor… %%%d",
+ "Oyunun savaş belleği %%%d dolu ve dolmaya devam ediyor. Dolduğunda ne senin ne de düşmanların vuruşları isabet eder. Temizlemek için yakında dünyaya yeniden gir.",
+ "Oyunun savaş belleği dolu: ne senin ne de düşmanların vuruşları isabet ediyor. Temizlemek için dünyaya yeniden gir."},
 // uk
 {"Hollow Halls Progression",
  "Маяк повернення",
@@ -190,7 +218,9 @@ inline constexpr const char* kTexts[size_t(Lang::count)][IdCount] = {
  "Цей сервер не використовує Hollow Halls Progression, тому переміщення до маяків тут недоступне. Мод має бути встановлений і на сервері.",
  "Не вдалося завершити переміщення до маяка повернення.",
  "Боса переможено. Ваші маяки повернення в цьому підземеллі скинуто.",
- "Завантаження… %d%%"},
+ "Завантаження… %d%%",
+ "Бойова пам'ять гри заповнена на %d%% і далі заповнюється. Коли вона заповниться, ні ваші удари, ні удари ворогів не влучатимуть. Невдовзі перезайдіть у світ, щоб очистити її.",
+ "Бойова пам'ять гри заповнена: ні ваші удари, ні удари ворогів не влучають. Перезайдіть у світ, щоб очистити її."},
 // th
 {"Hollow Halls Progression",
  "บีคอนกลับคืน",
@@ -202,7 +232,9 @@ inline constexpr const char* kTexts[size_t(Lang::count)][IdCount] = {
  "เซิร์ฟเวอร์นี้ไม่ได้ใช้ Hollow Halls Progression จึงไม่สามารถเดินทางไปยังบีคอนได้ที่นี่ ต้องติดตั้งม็อดบนเซิร์ฟเวอร์ด้วย",
  "ไม่สามารถเดินทางไปยังบีคอนกลับคืนได้สำเร็จ",
  "ปราบบอสแล้ว บีคอนกลับคืนของคุณในดันเจี้ยนนี้ถูกรีเซ็ตแล้ว",
- "กำลังโหลด… %d%%"},
+ "กำลังโหลด… %d%%",
+ "หน่วยความจำการต่อสู้ของเกมเต็มแล้ว %d%% และยังเพิ่มขึ้นเรื่อยๆ เมื่อเต็ม การโจมตีของคุณและของศัตรูจะไม่โดนเลย โปรดเข้าโลกใหม่เร็วๆ นี้เพื่อล้างมัน",
+ "หน่วยความจำการต่อสู้ของเกมเต็มแล้ว การโจมตีของคุณและของศัตรูจะไม่โดน เข้าโลกใหม่เพื่อล้างมัน"},
 };
 
 inline const char* Get(Lang lang, Id id) {

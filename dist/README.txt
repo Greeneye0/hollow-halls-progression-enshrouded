@@ -1,4 +1,4 @@
-Hollow Halls Progression 1.0.5 for Enshrouded
+Hollow Halls Progression 1.0.6 for Enshrouded
 ==============================================
 
 The Hollow Halls are long. This mod remembers every Return Beacon you reach inside them, so you
@@ -21,6 +21,16 @@ Install (your game)
    enshrouded.exe, and the greeneye\hollow-halls-progression folder.
 4. Start the game.
 
+Vortex: "Mod Manager Download" works with Vortex's Enshrouded extension 0.4.1 or newer, which
+puts the Greeneye Loader in place for you (game only; a dedicated server is installed by hand).
+
+Linux (Steam Deck, Proton, Wine): after copying the files,
+1. rename dbgcore.dll to dinput8.dll (Wine never loads the name dbgcore.dll), and
+2. in Steam, right-click Enshrouded > Properties > Launch Options and enter
+       WINEDLLOVERRIDES="dinput8=n,b" %command%
+greeneye\linux\LINUX.txt has the full guide: Lutris, plain Wine, dedicated servers, and what
+to do when another mod already uses dinput8.dll.
+
 Single player and hosting your own game: that's all. Your game is the host.
 
 Dedicated server
@@ -31,7 +41,7 @@ The mod has to be on the server AND on the game of every player who wants beacon
    the same way: dbgcore.dll next to enshrouded_server.exe, and the
    greeneye\hollow-halls-progression folder.
 3. Start the server. greeneye\loader.log in the server folder should contain
-   "Hollow Halls Progression 1.0.5: server companion loaded".
+   "Hollow Halls Progression 1.0.6: server companion loaded".
 Players without the mod can still join; they just don't get beacon travel.
 
 Settings

@@ -68,13 +68,13 @@ bool Init(const GreeneyeHost* host) {
     g_flag = std::wstring(host->modDir) + L"admin.enable";
     // The call to the "is admin" check in the receive (after storing a double at [rbp+0xb4c]) and
     // in the processing (player index from [rax], table in rdx); each followed by test al / jz.
-    auto* receive = host->find("F2 0F 11 85 4C 0B 00 00 E8 ?? ?? ?? ?? 84 C0 0F 84 DD 02 00 00", nullptr);
-    auto* process = host->find("48 8B D3 8B 08 E8 ?? ?? ?? ?? 84 C0 0F 84 3F 1B 00 00", nullptr);
+    auto* receive = host->find("0F 11 85 ?? 0B 00 00 E8 ?? ?? ?? ?? 84 C0 0F 84 DD 02 00 00", nullptr);
+    auto* process = host->find("48 8B D3 8B 08 E8 ?? ?? ?? ?? 84 C0 0F 84 ?? 1B 00 00 48 8B", nullptr);
     if (!receive || !process) {
         Log("Hollow Halls Progression [dev]: admin check call sites not found");
         return false;
     }
-    g_receiveNext = reinterpret_cast<IsAdminFn>(host->redirectCall(receive + 8, reinterpret_cast<void*>(ReceiveIsAdmin)));
+    g_receiveNext = reinterpret_cast<IsAdminFn>(host->redirectCall(receive + 7, reinterpret_cast<void*>(ReceiveIsAdmin)));
     g_processNext = reinterpret_cast<IsAdminFn>(host->redirectCall(process + 5, reinterpret_cast<void*>(ProcessIsAdmin)));
     Log(g_receiveNext && g_processNext ? "Hollow Halls Progression [dev]: admin checks redirected; create admin.enable to accept world settings"
                                        : "Hollow Halls Progression [dev]: admin check redirects failed");

@@ -3,7 +3,7 @@
 
 [size=3]The Hollow Halls, one beacon at a time.[/size][/center]
 
-[center][b]More mods by GreeneyeDS:[/b] [url=https://www.nexusmods.com/enshrouded/mods/220]The Worst Map Mod[/url] · [url=https://www.nexusmods.com/enshrouded/mods/195]Quick Deposit[/url] · [url=https://www.nexusmods.com/enshrouded/mods/200]Find[/url] · [url=https://www.nexusmods.com/enshrouded/mods/219]Embervale Teleport[/url] · [url=https://www.nexusmods.com/enshrouded/mods/255]Town Portals[/url] · [url=https://www.nexusmods.com/enshrouded/mods/197]Continue[/url][/center]
+[center][b]More mods by GreeneyeDS:[/b] [url=https://www.nexusmods.com/enshrouded/mods/220]The Worst Map Mod[/url] · [url=https://www.nexusmods.com/enshrouded/mods/195]Quick Deposit[/url] · [url=https://www.nexusmods.com/enshrouded/mods/200]Find[/url] · [url=https://www.nexusmods.com/enshrouded/mods/219]Embervale Teleport[/url] · [url=https://www.nexusmods.com/enshrouded/mods/255]Town Portals[/url] · [url=https://www.nexusmods.com/enshrouded/mods/197]Continue[/url] · [url=https://www.nexusmods.com/enshrouded/mods/384]Radiance[/url][/center]
 
 [center][img]https://staticdelivery.nexusmods.com/mods/5811/images/272/272-1793420523-1425622793.jpg[/img][/center]
 
@@ -37,7 +37,9 @@ The Hollow Halls are long, and leaving one halfway means starting over. This mod
 
 [b]Single player and hosting your own game:[/b] that's all. Your game is the host.
 
-[b]Install by hand:[/b] Vortex does not know the Greeneye Loader yet.
+[b]Vortex:[/b] Mod Manager Download works with Vortex's Enshrouded extension 0.4.1 or newer, which puts the Greeneye Loader in place for you.
+
+[b]Linux (Steam Deck, Proton, Wine):[/b] after copying the files, rename [b]dbgcore.dll[/b] to [b]dinput8.dll[/b] (Wine never loads the name dbgcore.dll), then in Steam right-click Enshrouded > Properties > Launch Options and enter [b]WINEDLLOVERRIDES="dinput8=n,b" %command%[/b]. The full guide is [i]greeneye\linux\LINUX.txt[/i] in the download: Lutris, plain Wine, dedicated servers, and what to do when another mod already uses dinput8.dll.
 
 [b]Uninstall:[/b] delete [i]greeneye\hollow-halls-progression[/i]; if no other Greeneye mod is left, also [i]dbgcore.dll[/i] and the [i]greeneye[/i] folder.
 
@@ -56,7 +58,7 @@ On a dedicated server the mod has to be on the server [b]and[/b] on the game of 
 
 [b]Players:[/b] each player installs the mod on their own game as described above. Players without the mod can still join and play; they just don't get beacon travel.
 
-[b]Rented servers:[/b] the host must let you add files next to [i]enshrouded_server.exe[/i]. Tested on a Windows server; not tested on Linux/Wine hosting.
+[b]Rented servers:[/b] the host must let you add files next to [i]enshrouded_server.exe[/i]. Tested on a Windows server. Linux/Wine hosting: see [i]greeneye\linux\LINUX.txt[/i] (not tested by us).
 
 [line]
 
@@ -106,6 +108,13 @@ If something doesn't work, please post these with your report:
 [line]
 
 [size=4][b]Changelog[/b][/size]
+
+[b]1.0.6[/b]
+[list]
+[*]Works with the Enshrouded update of December 1, 2026: beacon travel had stopped (the trip never happened) and the Return Beacon buttons in a hall pin's menu were blank.
+[*]New: a warning when the game's combat memory is filling up. Once it is full, no hits land, yours or the enemies', until you rejoin the world; the warning comes first, so you can rejoin in time. It reads the game's own enshrouded.log.
+[*]Comes with Greeneye Loader 1.2.5: installs with Vortex (Enshrouded extension 0.4.1 or newer) and runs on Linux (Steam Deck, Proton) as dinput8.dll: see greeneye\linux\LINUX.txt. Nothing changes on Windows.
+[/list]
 
 [b]1.0.5[/b]
 [list]
