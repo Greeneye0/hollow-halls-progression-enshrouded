@@ -22,7 +22,7 @@ using namespace hhp;
 template <class T>
 T& at(void* p, size_t n) { return *reinterpret_cast<T*>(static_cast<uint8_t*>(p) + n); }
 
-constexpr const char* kVersion = "1.0.5";
+constexpr const char* kVersion = "1.0.6";
 // The game's "Return Beacon" (its name in the game's text tables).
 constexpr uint32_t kReturnBeaconLoca = 2316234444u;
 
@@ -46,13 +46,13 @@ std::atomic<bool> paused{false}, broken{false};
 void Log(const char* s) { greeneye::Host()->log(s); }
 
 // UI snapshots and the live game client are distinct objects. The command loop's live client
-// holds the world (+0x47d4e0), the player handle and the chat command dispatch.
+// holds the world (+0x480af0), the player handle and the chat command dispatch.
 void* GameClient(void* app) {
-    auto ui = app ? at<void*>(app, 0x352a0) : nullptr;
+    auto ui = app ? at<void*>(app, 0x358e0) : nullptr;
     return ui ? at<void*>(ui, 0x1b8) : nullptr;
 }
 // The local player: the client world's player position (+0x2c18, 32.32 fixed point) and its handle
-// (client + 0x466b44; entity id = (handle & 0x3f) + 1), as in Quick Deposit.
+// (client + 0x46a154; entity id = (handle & 0x3f) + 1), as in Quick Deposit.
 bool LocalPosition(uint8_t* world, float& x, float& y, float& z) {
     x = float(double(at<int64_t>(world, 0x2c18)) / 4294967296.0);
     y = float(double(at<int64_t>(world, 0x2c20)) / 4294967296.0);
@@ -60,13 +60,13 @@ bool LocalPosition(uint8_t* world, float& x, float& y, float& z) {
     return x > 1.0f && x < 12000.0f && z > 1.0f && z < 12000.0f && std::isfinite(y);
 }
 uint32_t LocalEntity(void* client) {
-    const uint32_t handle = at<uint32_t>(client, 0x466b44);
+    const uint32_t handle = at<uint32_t>(client, 0x46a154);
     return handle ? (handle & 0x3f) + 1 : 0;
 }
 
 void SendLine(void* client, std::string_view text) {
     alignas(8) uint8_t command[0x410]{};
-    command[0] = 0x74;
+    command[0] = 0x78;
     command[1] = protocol::kChatType;
     std::memcpy(command + 2, text.data(), text.size());
     at<uint16_t>(command, 0x402) = uint16_t(text.size());
@@ -313,7 +313,7 @@ void Travel(void* client, int hall, int beacon) {
         BeginArrival(hall, beacon);
         notice::SetLoadingProgress(0.2f);
     } else {
-        const auto mod = CheckHost(client, at<void*>(client, 0x47d4e0));
+        const auto mod = CheckHost(client, at<void*>(client, 0x480af0));
         if (mod != HostMod::present) {
             notice::Show(notice::Say(text::Title), notice::Say(mod == HostMod::checking ? text::Checking : text::Missing), 6000);
             return;
@@ -337,7 +337,7 @@ void Travel(void* client, int hall, int beacon) {
 // Every frame from the command loop.
 void ClientFrame(void* app) {
     auto* client = GameClient(app);
-    auto* world = client ? at<void*>(client, 0x47d4e0) : nullptr;
+    auto* world = client ? at<void*>(client, 0x480af0) : nullptr;
     float x = 0, y = 0, z = 0;
     const bool positioned = world && LocalPosition(static_cast<uint8_t*>(world), x, y, z);
     host::SetClient(world ? client : nullptr, positioned, x, y, z, world ? LocalEntity(client) : 0);
@@ -476,10 +476,10 @@ void PlayHook(void* self) {
 
 // --- The map marker menu ------------------------------------------------------------------------
 // The world map builds a clicked marker's menu (Fast Travel / Send Ping / Set as Waypoint) as up to
-// 16 entries of 0x48 bytes (count at +0x480), drawn by the game's ContextMenuWindow as its stone
-// buttons. For a Hollow Halls marker one entry per unlocked beacon is added: action 0x5b (no input
+// 16 entries of 0x50 bytes (count at +0x500), drawn by the game's ContextMenuWindow as its stone
+// buttons. For a Hollow Halls marker one entry per unlocked beacon is added: action 0x5e (no input
 // binding, ignored by the map's own handlers), enabled, with its own label at +0x20 (text, length,
-// FNV-1a hash). A click is caught where the window draws each entry (it returns 1 when clicked).
+// FNV-1a hash; used while +0x38 is set). A click is caught where the window draws each entry (it returns 1 when clicked).
 struct MenuEntry {
     uint8_t* entry;
     int hall, beacon;
@@ -524,19 +524,19 @@ void AddBeacons(uint8_t* entries, void* marker) {
     // In the order shown (the order you reach them), not the stored one
     for (int shown = 1; shown <= halls::kHalls[hall].count; ++shown) {
         const int b = halls::BeaconShownAs(hall, shown);
-        if (!(mask >> b & 1) || at<uint8_t>(entries, 0x480) >= 16 || menuCount >= 16) continue;
+        if (!(mask >> b & 1) || at<uint8_t>(entries, 0x500) >= 16 || menuCount >= 16) continue;
         auto& label = labels[menuCount];
         const int n = sprintf_s(label, "%s %d", beaconWord.c_str(), shown);
         if (n <= 0) continue;
-        alignas(16) uint8_t entry[0x48]{};
-        makeEntry(entry, 0x5b, 1);
+        alignas(16) uint8_t entry[0x50]{};
+        makeEntry(entry, 0x5e, 1);
         at<const char*>(entry, 0x20) = label;
         at<uint64_t>(entry, 0x28) = uint64_t(n);
         at<uint64_t>(entry, 0x30) = Fnv64(label, size_t(n));
-        at<uint8_t>(entry, 0x1b) = 1;
-        const uint8_t index = at<uint8_t>(entries, 0x480);
+        at<uint8_t>(entry, 0x38) = 1;
+        const uint8_t index = at<uint8_t>(entries, 0x500);
         addEntry(entries, entry);
-        menuEntries[menuCount++] = {entries + size_t(index) * 0x48, hall, b};
+        menuEntries[menuCount++] = {entries + size_t(index) * 0x50, hall, b};
     }
 }
 
@@ -580,9 +580,9 @@ bool CallTo(const GreeneyeHost* host, uint8_t* site, uint8_t* target) {
 }
 
 // addEntry (push onto a 16-entry list) has a byte-identical twin elsewhere in the game since
-// build 26320373, so it is taken from the call the map's own menu builder makes (+0x10c).
+// build 26320373, so it is taken from the call the map's own menu builder makes (+0x16d).
 uint8_t* FindAddEntry(const GreeneyeHost* host, uint8_t* build) {
-    static const uint8_t kHead[] = {0x48, 0x83, 0xEC, 0x28, 0x0F, 0xB6, 0x81, 0x80, 0x04, 0x00, 0x00, 0x4C, 0x8B, 0xC1};
+    static const uint8_t kHead[] = {0x48, 0x83, 0xEC, 0x28, 0x0F, 0xB6, 0x81, 0x00, 0x05, 0x00, 0x00, 0x3C, 0x10, 0x74, 0x3C};
     auto* image = reinterpret_cast<uint8_t*>(GetModuleHandleW(nullptr));
     auto* nt = reinterpret_cast<IMAGE_NT_HEADERS64*>(image + reinterpret_cast<IMAGE_DOS_HEADER*>(image)->e_lfanew);
     uint8_t* end = image + nt->OptionalHeader.SizeOfImage;
@@ -636,21 +636,21 @@ GREENEYE_MOD_START {
         Log(line);
         return true;
     }
-    auto mapTail = host->find("48 8D AC 24 A0 F8 FF FF 48 81 EC 60 08 00 00 48 8B 05", nullptr);
-    auto loop = host->find("40 53 55 56 57 41 54 41 55 41 56 41 57 48 81 EC 98 00 00 00 48 8D 81 78 4F 03 00", nullptr);
-    auto send = host->find("4C 8B DC 55 56 57 49 8D AB 18 FF FF FF", nullptr);
+    auto mapTail = host->find("48 8D AC 24 ?? F8 FF FF 48 81 EC ?? 08 00 00 48 8B 05 ?? ?? ?? ?? 4C 8B ?? 4C 8B ?? 08 33 C9 48 8B F2", nullptr);
+    auto loop = host->find("40 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E1 48 81 EC A8 00 00 00 48 8D 81 B8 55 03 00", nullptr);
+    auto send = host->find("4C 8B DC 55 56 57 49 8D AB ?? ?? FF FF 48 81 EC ?? ?? 00 00 0F B6 02 48 8B F2 FF C8", nullptr);
     auto play = host->find("4C 8B DC 55 49 8D AB E8 FD FF FF 48 81 EC 10 03 00 00", nullptr);
-    auto build = host->find("48 89 5C 24 10 48 89 6C 24 20 56 57 41 57", nullptr);
+    auto build = host->find("48 89 5C 24 10 55 56 57 41 54 41 56 48 8D 6C 24 C9 48 81 EC B0 00 00 00", nullptr);
     auto button = host->find("40 55 53 57 48 8D AC 24 C0 FD FF FF", nullptr);
     auto buttons = host->find("48 8B C4 57 48 81 EC A0 00 00 00 48 8B 91 B0 00 00 00", nullptr);
-    makeEntry = reinterpret_cast<EntryFn>(host->find("40 53 48 83 EC 40 45 33 D2 66 C7 01 5B 00", nullptr));
+    makeEntry = reinterpret_cast<EntryFn>(host->find("40 53 48 83 EC ?? 45 33 D2 66 C7 01 ?? 00", nullptr));
     addEntry = reinterpret_cast<AddFn>(FindAddEntry(host, build));
     if (!mapTail || !loop || !send || !play || !build || !button || !buttons || !makeEntry || !addEntry) {
         Log("Hollow Halls Progression: unsupported game signatures; no map menu");
         return false;
     }
     // The map's call that builds a marker's menu, and the menu window's call that draws each entry.
-    uint8_t* buildCall = mapTail + 0x10f;
+    uint8_t* buildCall = mapTail + 0x10e;
     uint8_t* buttonCall = buttons + 0xae;
     if (!CallTo(host, buildCall, build) || !CallTo(host, buttonCall, button)) {
         Log("Hollow Halls Progression: map menu call sites did not match; no map menu");
@@ -663,7 +663,7 @@ GREENEYE_MOD_START {
         Log("Hollow Halls Progression: notice bindings unavailable");
         return false;
     }
-    // cmp byte [rdi+allowed],0 / jne / cmp byte [rdx+1],4 in the chat command (0x74).
+    // cmp byte [rdi+allowed],0 / jne / cmp byte [rdx+1],4 in the chat command (0x78).
     if (auto check = host->find("80 BF ?? ?? ?? ?? 00 75 ?? 80 7A 01 04", nullptr)) host->read(check + 2, &textChatAllowed, 4);
     if (textChatAllowed <= 0 || textChatAllowed > 0x800000) {
         textChatAllowed = 0;

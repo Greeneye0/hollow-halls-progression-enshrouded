@@ -30,8 +30,8 @@ constexpr double kFixed = 4294967296.0;
 
 // The player system and the teleport-apply system, and the entity iterator both call per entity.
 constexpr char kPlayerPattern[] =
-    "48 89 4C 24 08 55 53 48 8D AC 24 E8 F5 FF FF 48 81 EC 18 0B 00 00 41 B8 B0 05 00 00 "
-    "48 8D 55 F0 48 8B D9 E8 ?? ?? ?? ?? 41 B8 B0 05 00 00 48 8D 55 F0 48 8B CB E8 ?? ?? ?? ?? "
+    "48 89 4C 24 08 55 53 48 8D AC 24 ?? F5 FF FF 48 81 EC ?? 0B 00 00 41 B8 ?? 05 00 00 "
+    "48 8D 55 F0 48 8B D9 E8 ?? ?? ?? ?? 41 B8 ?? 05 00 00 48 8D 55 F0 48 8B CB E8 ?? ?? ?? ?? "
     "84 C0 0F 84 ?? ?? ?? ??";
 constexpr char kApplyPattern[] =
     "40 55 56 48 8D AC 24 A8 FD FF FF 48 81 EC 58 03 00 00 41 B8 B0 01 00 00 48 8D 55 90 "
@@ -707,7 +707,7 @@ int Chat(void* store, uint8_t type, uint64_t* text, uint32_t senderHandle, uint6
     if (client && store == at<void*>(client, 0xf8)) {
         // This player's own chat: answers to its own questions go to the client side; every
         // protocol line is kept out of the chat window.
-        const auto own = at<uint32_t>(client, 0x466b44);
+        const auto own = at<uint32_t>(client, 0x46a154);
         if (own && senderHandle == own && !line.starts_with("/hhh1") && !line.starts_with("/hhq1") && !line.starts_with("/hht1"))
             if (auto handler = g_answers.load()) handler(line);
         return 2;

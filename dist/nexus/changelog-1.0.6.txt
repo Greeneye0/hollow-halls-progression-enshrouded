@@ -1,0 +1,1 @@
+Updated for the 1 December 2026 game update; works on that game version again. After the update 1.0.5 switched itself off ("host signatures not found; disabled" in greeneye\loader.log): beacons were not saved and the map showed no beacon buttons. On a dedicated server, update the server's copy too.
