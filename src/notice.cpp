@@ -1,6 +1,7 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include "notice.h"
+#include "layout_table.h"
 #include <wincodec.h>
 #include <cwctype>
 #include <thread>
@@ -13,11 +14,13 @@
 #pragma comment(lib,"windowscodecs.lib")
 #pragma comment(lib,"ole32.lib")
 
-// The bundle's small text style (namedStyles.defaultStyle): 0x10bbc up to 11-04, 0x111e4 since the 2026-12-01 patch.
-constexpr size_t kSmallText = 0x111e4;
+// The bundle's text styles and the "Legendary" text are found by name in the game's reflection (layout_table.cpp):
+// the small style was 0x10bbc up to 11-04, 0x111e4 since the 2026-12-01 patch.
+using hhp_layout::L;
 
 namespace hhp::notice {
 namespace {
+std::atomic<int> offFeatures{0};
 struct Text {const char* bytes;size_t length;uint64_t hash;};
 Text MakeText(const char* s){Text t{s,strlen(s),0xcbf29ce484222325ull};for(size_t i=0;i<t.length;++i)t.hash=(t.hash^uint8_t(s[i]))*0x100000001b3ull;return t;}
 template<class T>T& at(void* p,size_t n){return *reinterpret_cast<T*>(static_cast<uint8_t*>(p)+n);}
@@ -28,7 +31,6 @@ using Label=void(*)(uint8_t*,const Text*,const uint8_t*,uint8_t);
 using DrawImage=void(*)(void*,const float*,const uint32_t*,const uint64_t*);
 using LocaText=Text*(*)(Text*,uint32_t);LocaText loca{};
 // FbUiLocaLinks (assets + 0x10) -> rpgTerms (+0x40) -> rarityLegendary (+0x1dd0): a 16-byte key.
-constexpr size_t kLocaLegendary=0x10+0x40+0x1dd0;
 std::atomic<int> forced{-1},detected{-1}; // -1: not known yet (English)
 uint64_t nextDetect=0;
 Begin begin{};End end{},endLayer{},endLabel{};Size size{};Layer layer{};Named named{};Opaque opaque{};Label label{};DrawImage draw{};
@@ -56,7 +58,7 @@ void Fill(Box& box,uint32_t color) {
 }
 void Line(const std::string& value,void* assets,uint32_t color,uint64_t visible=~uint64_t(0)) {
     auto text=MakeText(value.c_str());alignas(16) uint8_t buffer[0x400]{};
-    label(buffer,&text,static_cast<uint8_t*>(assets)+kSmallText,0);
+    label(buffer,&text,static_cast<uint8_t*>(assets)+L.styleSmallText,0);
     buffer[0x3d]=1;at<uint32_t>(buffer,0xb0)=color;at<float>(buffer,0xb4)=1;
     // Native EndLabel uses +0xa0 as its visible-glyph limit (normally -1).
     // Shape and measure the complete line once, then reveal glyphs without
@@ -71,7 +73,7 @@ void DetectLanguage(void* assets) {
     auto now=GetTickCount64();
     if(!loca||!assets||now<nextDetect)return;
     nextDetect=now+1000;
-    Text result=MakeText("");loca(&result,Fnv1a32(static_cast<uint8_t*>(assets)+kLocaLegendary,16));
+    Text result=MakeText("");loca(&result,Fnv1a32(static_cast<uint8_t*>(assets)+L.locaLegendary,16));
     if(!result.bytes||!result.length)return;
     std::string word(result.bytes,(std::min)(result.length,size_t(64)));text::Lang lang;
     if(!text::Detect(word,lang)||int(lang)==detected.load())return;
@@ -198,10 +200,10 @@ void DrawLoadingText(void* assets,float x,float y,float w,float h,uint64_t now,f
     std::string caption;{std::lock_guard guard(mutex);caption=loadingCaption;}
     // The game's outlined text for the caption, used in place: a style holds self-relative offsets
     // (its font name), so a copy elsewhere points the game's text code at garbage.
-    const auto* style=static_cast<uint8_t*>(assets)+kSmallText+0x58;
+    const auto* style=static_cast<uint8_t*>(assets)+L.styleOutline;
     if(!caption.empty())Centred(x,y+h-170,w,60,caption,style,Fade(0xffe8e2d8u,alpha));
     char percent[96];sprintf_s(percent,text::Get(Language(),text::LoadingPercent),int(shownProgress*100.f+.5f));
-    Centred(x,y+h-100,w,40,percent,static_cast<uint8_t*>(assets)+kSmallText,Fade(0xffc8c0b4u,alpha*alpha));
+    Centred(x,y+h-100,w,40,percent,static_cast<uint8_t*>(assets)+L.styleSmallText,Fade(0xffc8c0b4u,alpha*alpha));
 }
 }
 bool Init(const GreeneyeHost* host,void** uiRoot) {
@@ -216,25 +218,20 @@ bool Init(const GreeneyeHost* host,void** uiRoot) {
         forced=text::ParseCode(code);
         pictureDir=std::wstring(host->modDir)+L"loading\\";
     }
-    root=uiRoot;bool ok=true;
-    ok&=Bind(host,begin,"40 53 48 83 EC 20 48 8B 05 ?? ?? ?? ?? 48 8B D9 45 33 C0");
-    ok&=Bind(host,end,"48 89 5C 24 18 48 89 74 24 20 57 48 83 EC 60 80 79 20 00");
-    ok&=Bind(host,size,"48 89 54 24 08 0F 57 C0 F3 0F 10 54 24 08");
-    ok&=Bind(host,layer,"48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 50 48 8B 05 ?? ?? ?? ?? 45 8B D9 44 8B 8C 24 80 00 00 00 41 0F B6 D8");
-    ok&=Bind(host,endLayer,"40 53 48 83 EC 20 48 89 74 24 38 48 8B D9 48 8B 35 ?? ?? ?? ?? 48 89 7C 24 40 48 8B 79 10 48 8B 09 E8");
-    ok&=Bind(host,named,"48 89 5C 24 08 57 48 83 EC 20 48 8B 05 ?? ?? ?? ?? 48 8B F9 48 8B DA 45 33 C0 48 8B 52 10 48 8B 48 18 48 89 0F 48 C7 47");
-    ok&=Bind(host,opaque,"40 53 48 83 EC 20 F3 0F 10 0D ?? ?? ?? ?? 48 8B D9 48 8B 49 08 0F 28 C1 0F 14 C1 66 48 0F 7E C2 E8");
-    ok&=Bind(host,label,"48 89 5C 24 08 48 89 74 24 10 48 89 7C 24 18 41 56 48 83 EC 50 48 8B DA 41 0F B6 F9");
-    ok&=Bind(host,endLabel,"40 55 56 57 48 8D 6C 24 B9 48 81 EC F0 00 00 00 0F 29 BC 24 B0 00 00 00");
-    ok&=Bind(host,draw,"4D 8B 09 45 8B 00 E9 ?? ?? ?? ?? CC");
+    root=uiRoot;
+    // Every function from the layout table (layout_table.cpp); Init is only called with the notices feature on.
+    begin=reinterpret_cast<decltype(begin)>(L.uiBegin);end=reinterpret_cast<decltype(end)>(L.uiEnd);
+    size=reinterpret_cast<decltype(size)>(L.uiSize);layer=reinterpret_cast<decltype(layer)>(L.uiLayer);
+    endLayer=reinterpret_cast<decltype(endLayer)>(L.uiEndLayer);named=reinterpret_cast<decltype(named)>(L.uiNamed);
+    opaque=reinterpret_cast<decltype(opaque)>(L.uiOpaque);label=reinterpret_cast<decltype(label)>(L.uiLabel);
+    endLabel=reinterpret_cast<decltype(endLabel)>(L.uiEndLabel);draw=reinterpret_cast<decltype(draw)>(L.uiDraw);
+    const bool ok=L.notices&&root;
     // Optional: without it the notices stay in English (or the ini's language).
-    if(!Bind(host,loca,"48 89 5C 24 10 48 89 74 24 18 55 57 41 55 41 56 41 57 48 8D AC 24 F0 F8 FF FF"))
-        Log("Hollow Halls Progression: game text lookup not found; notices use English or [Messages] Language");
+    loca=L.gameText?reinterpret_cast<decltype(loca)>(L.uiLoca):nullptr;
+    if(!loca)Log("Hollow Halls Progression: game text lookup not found; notices use English or [Messages] Language");
     // Optional: without them the loading screen is dark, with its text.
-    bool pictures=Bind(host,uiCtx,"48 8B 05 ?? ?? ?? ?? C3 CC CC CC CC CC CC CC CC 4C 8B 41 28");
-    pictures&=Bind(host,upload,"40 53 56 57 41 56 41 57 48 81 EC F0 00 00 00 48 83 7A 18 00 48 8B F2 48 8B F9");
-    pictures&=Bind(host,drawSub,"48 83 EC 48 48 8B 41 08 48 8B 48 50 48 8B 49 18 48 85 C9 74 36 83 79 08 04");
-    if(!pictures){upload=nullptr;Log("Hollow Halls Progression: UI picture upload not found; the loading screen has no picture");}
+    if(L.pictures){uiCtx=reinterpret_cast<decltype(uiCtx)>(L.uiCtx);upload=reinterpret_cast<decltype(upload)>(L.uiUpload);drawSub=reinterpret_cast<decltype(drawSub)>(L.uiDrawSub);}
+    else{upload=nullptr;Log("Hollow Halls Progression: UI picture upload not found; the loading screen has no picture");}
     ready=ok;return ok;
 }
 std::string GameText(uint32_t id){
@@ -252,11 +249,14 @@ void Show(std::string title,std::string message,uint64_t durationMs,bool typewri
 }
 void Clear(){std::lock_guard guard(mutex);until=0;heading.clear();body.clear();}
 bool Visible(){std::lock_guard guard(mutex);return ready&&GetTickCount64()<until;}
+void SetOffFeatures(int count){offFeatures=count;}
 void Draw() {
     if(!ready||!root||!*root)return;
-    DetectLanguage(at<void*>(*root,200));
+    DetectLanguage(at<void*>(*root,L.rootBundle));
+    // A feature the layout table switched off (a newer game version): said once, in the player's language.
+    if(offFeatures>0&&!LoadingShown()){offFeatures=0;Show(Say(text::Title),Say(text::PartlyOff),9000);}
     if(const auto now=GetTickCount64();const float fade=LoadingAlpha(now)){
-        auto assets=at<void*>(*root,200);if(!assets)return;
+        auto assets=at<void*>(*root,L.rootBundle);if(!assets)return;
         for(int pass=0;pass<2;++pass){
             // The text goes on the notices' own layer (no notice is drawn meanwhile): one new layer only.
             OpenLayer frame(pass?"hollowHallsProgressionNotice":"hollowHallsProgressionLoading");
@@ -272,7 +272,7 @@ void Draw() {
     std::string title,message;size_t revealed=0; // in code points
     {std::lock_guard guard(mutex);auto now=GetTickCount64();if(now>=until)return;title=heading;message=body;
         auto total=Codepoints(message);revealed=revealMs?(std::min)(total,size_t((now-started)*total/revealMs)):total;}
-    auto assets=at<void*>(*root,200);if(!assets)return;
+    auto assets=at<void*>(*root,L.rootBundle);if(!assets)return;
     OpenLayer frame("hollowHallsProgressionNotice");
     auto rect=frame.rect();
     float width=(std::min)(840.f,rect[2]-40.f),left=(rect[2]-width)*.5f;

@@ -1,6 +1,7 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include "host.h"
+#include "layout_table.h"
 #include "halls.h"
 #include "progress.h"
 #include <atomic>
@@ -16,6 +17,7 @@
 // verified on game build 1273043; they move a player without the native cast.
 namespace hhp::host {
 namespace {
+using hhp_layout::L;
 
 template <class T>
 T& at(void* p, size_t offset) { return *reinterpret_cast<T*>(static_cast<uint8_t*>(p) + offset); }
@@ -28,42 +30,7 @@ T field(const void* p, size_t offset) {
 
 constexpr double kFixed = 4294967296.0;
 
-// The player system and the teleport-apply system, and the entity iterator both call per entity.
-constexpr char kPlayerPattern[] =
-    "48 89 4C 24 08 55 53 48 8D AC 24 ?? F5 FF FF 48 81 EC ?? 0B 00 00 41 B8 ?? 05 00 00 "
-    "48 8D 55 F0 48 8B D9 E8 ?? ?? ?? ?? 41 B8 ?? 05 00 00 48 8D 55 F0 48 8B CB E8 ?? ?? ?? ?? "
-    "84 C0 0F 84 ?? ?? ?? ??";  // frame and block sizes wildcarded: the block grew 0x5b0 -> 0x5c8 on 2026-12-01
-constexpr char kApplyPattern[] =
-    "40 55 56 48 8D AC 24 A8 FD FF FF 48 81 EC 58 03 00 00 41 B8 B0 01 00 00 48 8D 55 90 "
-    "48 8B F1 E8 ?? ?? ?? ?? 41 B8 B0 01 00 00 48 8D 55 90 48 8B CE E8 ?? ?? ?? ?? 84 C0 "
-    "0F 84 ?? ?? ?? ?? 48 89 9C 24 70 03 00 00";
-constexpr char kNextPattern[] =
-    "40 57 48 83 EC 20 4C 8B 01 48 8B FA 8B 41 08 4C 8B C9 49 3B 80 ?? 08 00 00 75 ?? 32 C0 "
-    "48 83 C4 20 5F C3 41 0F B6 80 B0 04 00 00 49 8D 88 70 04 00 00 48 89 5C 24 38 45 33 DB "
-    "41 0F B7 98 BA 04 00 00";
-constexpr char kEntityPattern[] =
-    "8B 41 08 4C 8B C2 85 C0 75 ?? 89 02 48 8B C2 C3 8D 50 FF 48 8B 01 48 03 D2 48 8B 88 "
-    "?? 08 00 00 8B 04 D1 41 89 00 49 8B C0 C3 CC CC CC CC CC CC 8B 05 ?? ?? ?? ?? 48 85 C9 "
-    "74 ?? 8B 41 10 C3 CC";
-constexpr char kRayPattern[] =
-    "48 8B C4 48 89 50 10 55 53 57 41 54 48 8D A8 58 FF FF FF 48 81 EC 88 01 00 00 41 0F 28 08 "
-    "48 8B F9 F2 0F 10 05 ?? ?? ?? ?? 49 8B D9 0F 29 70 A8 4D 8B E0 41 0F 28 31 0F 29 78 98 "
-    "0F 28 FE 44 0F 29 40 88";
-constexpr char kDirtyPattern[] =
-    "48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 48 89 7C 24 20 41 54 41 56 41 57 48 83 EC 30 "
-    "48 8B B1 90 02 00 00 49 8B D9 0F B7 6C 24 70 4D 8B F8 4C 8B D2 4C 8B F1 44 8B A6 DC 04 00 00 "
-    "48 85 D2";
-constexpr char kQueuePattern[] =
-    "48 89 74 24 10 57 48 83 EC 20 44 8B 52 10 48 8B FA 41 8B C2 83 E0 0F 74 ?? 44 2B D0 41 83 C2 10 "
-    "43 8D 34 0A 8B C6 48 3B 42 08 76 ?? 33 C0 48 8B 74 24 38 48 83 C4 20 5F C3 41 8B D2 48 89 5C 24 30";
-constexpr char kNotifyPattern[] =
-    "40 53 48 83 EC 30 8B C2 41 B9 10 00 00 00 41 8B D8 89 44 24 20 45 0F B6 C1 48 8D 51 10 E8 ?? ?? ?? ?? "
-    "48 85 C0 75 ?? 48 83 C4 30 5B C3 89 58 0C B0 01 48 83 C4 30 5B C3 CC CC CC CC CC CC CC CC";
-constexpr char kComponentPattern[] =
-    "40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 48 8B C3 48 83 C4 20 5B C3 CC CC CC CC CC CC CC CC CC 4C 8B D1";
-constexpr char kReceivePattern[] = "40 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 D8 F6 FF FF 48 81 EC 28 0A 00 00 4C 8B E9";
-constexpr char kReceivePattern2[] = "40 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 98 F9 FF FF 48 81 EC 68 07 00 00 4C 8B F9";
-constexpr char kChatPattern[] = "40 55 56 41 54 41 55 41 57 48 83 EC 30 49 8B 41 08 33 ED";
+// Every game function and offset used here comes from the layout table (layout_table.cpp).
 
 using NextFn = bool (*)(void*, void*, size_t);
 using EntityFn = uint32_t* (*)(void*, uint32_t*);
@@ -135,15 +102,15 @@ void Log(const char* s) {
     if (auto* h = greeneye::Host(); h && h->log) h->log(s);
 }
 
-void* Storage(void* ctx) { return at<void*>(at<void*>(ctx, 0), 0x30); }
-bool Authority(void* ctx) { return at<uint8_t>(at<void*>(ctx, 0), 0xa1) == 0; }
+void* Storage(void* ctx) { return at<void*>(at<void*>(ctx, 0), L.ctxStorage); }
+bool Authority(void* ctx) { return at<uint8_t>(at<void*>(ctx, 0), L.ctxAuthority) == 0; }
 uint32_t Id(void* ctx) {
     uint32_t result = 0;
     return *g_entityOf(ctx, &result);
 }
 
 void MarkDirty(void* wrapper) {
-    if (auto* tracker = at<void*>(wrapper, 0x28))
+    if (auto* tracker = at<void*>(wrapper, L.wrapperTracker))
         g_dirty(tracker, at<uint64_t>(wrapper, 8), at<uint64_t>(wrapper, 16), at<uint64_t>(wrapper, 24), at<uint16_t>(wrapper, 32),
                 at<uint8_t>(wrapper, 34));
 }
@@ -152,8 +119,8 @@ void MarkDirty(void* wrapper) {
 uint32_t SenderEntity(uint64_t account) {
     auto* s = static_cast<uint8_t*>(g_server.load());
     for (int i = 0; s && account && i < 16; ++i) {
-        auto* slot = s + 0x1e0 + i * 0x148;
-        if (at<uint32_t>(slot, 0) && at<uint64_t>(slot, 0x48) == account) return at<uint32_t>(slot, 0x18);
+        auto* slot = s + L.serverSlots + i * L.slotStride;
+        if (at<uint32_t>(slot, 0) && at<uint64_t>(slot, L.slotAccount) == account) return at<uint32_t>(slot, L.slotEntity);
     }
     return 0;
 }
@@ -161,8 +128,8 @@ uint32_t SenderEntity(uint64_t account) {
 uint64_t SlotAccount(uint32_t id) {
     auto* s = static_cast<uint8_t*>(g_server.load());
     for (int i = 0; s && id && i < 16; ++i) {
-        auto* slot = s + 0x1e0 + i * 0x148;
-        if (at<uint32_t>(slot, 0) && at<uint32_t>(slot, 0x18) == id) return at<uint64_t>(slot, 0x48);
+        auto* slot = s + L.serverSlots + i * L.slotStride;
+        if (at<uint32_t>(slot, 0) && at<uint32_t>(slot, L.slotEntity) == id) return at<uint64_t>(slot, L.slotAccount);
     }
     return 0;
 }
@@ -173,8 +140,8 @@ uint64_t AccountOf(uint32_t id) {
     if (id && id == g_local.entity && GetTickCount64() - g_local.seen < 3000) return progress::kLocalPlayer;
     auto* s = static_cast<uint8_t*>(g_server.load());
     for (int i = 0; s && i < 16; ++i) {
-        auto* slot = s + 0x1e0 + i * 0x148;
-        if (at<uint32_t>(slot, 0) && at<uint32_t>(slot, 0x18) == id) return at<uint64_t>(slot, 0x48);
+        auto* slot = s + L.serverSlots + i * L.slotStride;
+        if (at<uint32_t>(slot, 0) && at<uint32_t>(slot, L.slotEntity) == id) return at<uint64_t>(slot, L.slotAccount);
     }
     return 0;
 }
@@ -230,20 +197,20 @@ void Check(uint32_t id, Player& p, uint64_t now) {
 // while a player stands at that chest and has not just travelled away.
 constexpr int kTypeBits = 640;
 const uint8_t* Component(uint8_t* rec, int type, uint16_t* size) {
-    uint8_t* arch = *reinterpret_cast<uint8_t**>(rec + 0x18);
+    uint8_t* arch = *reinterpret_cast<uint8_t**>(rec + L.recArch);
     if (!arch || !(reinterpret_cast<const uint64_t*>(arch)[type >> 6] >> (type & 63) & 1)) return nullptr;
-    const uint16_t off = *reinterpret_cast<const uint16_t*>(arch + 0x84 + type * 2);
-    *size = *reinterpret_cast<const uint16_t*>(arch + 0xa84 + type * 2);
-    uint8_t* data = *reinterpret_cast<uint8_t**>(rec + 0x20);
-    return data ? data + off + size_t(*reinterpret_cast<const uint32_t*>(rec + 0x30)) * *size : nullptr;
+    const uint16_t off = *reinterpret_cast<const uint16_t*>(arch + L.archOffsets + type * 2);
+    *size = *reinterpret_cast<const uint16_t*>(arch + L.archSizes + type * 2);
+    uint8_t* data = *reinterpret_cast<uint8_t**>(rec + L.recData);
+    return data ? data + off + size_t(*reinterpret_cast<const uint32_t*>(rec + L.recRow)) * *size : nullptr;
 }
 template <class F>
 void ForEachEntity(uint8_t* reg, F&& f) {
-    uint8_t* map = reg + 0x148;
-    const uint64_t capacity = *reinterpret_cast<uint64_t*>(map + 0x10);
-    auto* used = *reinterpret_cast<uint64_t**>(map + 0x08);
-    auto* ids = *reinterpret_cast<uint32_t**>(map + 0x28);
-    auto* records = *reinterpret_cast<uint8_t***>(reg + 0x188);
+    uint8_t* map = reg + L.regMap;
+    const uint64_t capacity = *reinterpret_cast<uint64_t*>(map + L.mapCapacity);
+    auto* used = *reinterpret_cast<uint64_t**>(map + L.mapUsed);
+    auto* ids = *reinterpret_cast<uint32_t**>(map + L.mapIds);
+    auto* records = *reinterpret_cast<uint8_t***>(reg + L.regRecords);
     if (!used || !ids || !records || capacity > (1u << 22)) return;
     for (uint64_t i = 0; i < capacity; ++i) {
         if (!(used[i >> 6] >> (i & 63) & 1) || ids[i] < 0x400 || !records[i]) continue; // players are 1..0x3ff
@@ -277,7 +244,7 @@ int FindPositionType(uint8_t* reg) {
     ForEachEntity(reg, [&](uint32_t, uint8_t* rec) {
         if (sampled >= 3000) return;
         ++sampled;
-        const auto* bits = *reinterpret_cast<const uint64_t**>(rec + 0x18);
+        const auto* bits = *reinterpret_cast<const uint64_t**>(rec + L.recArch);
         for (int t = 0; t < kTypeBits; ++t) {
             float p[3];
             if ((bits[t >> 6] >> (t & 63) & 1) && Position(rec, t, p) && p[0] > 1 && p[0] < 12000 && p[2] > 1 && p[2] < 12000) ++counts[t];
@@ -319,7 +286,7 @@ uint32_t ScanChests(uint8_t* reg, uint32_t occupied, uint64_t now) {
                 if (Distance(p[0], p[1], p[2], halls::kEndChests[info.firstChest + c]) <= 2.5f) hall = h;
         }
         if (hall < 0) return;
-        const auto* bits = *reinterpret_cast<const uint64_t**>(rec + 0x18);
+        const auto* bits = *reinterpret_cast<const uint64_t**>(rec + L.recArch);
         for (int t = 0; t < kTypeBits; ++t) {
             if (!(bits[t >> 6] >> (t & 63) & 1)) continue;
             uint16_t size = 0;
@@ -415,9 +382,9 @@ void Observe(uint32_t id, const void* position) {
 void ObserveWorld(void* ctx) {
     if (!Authority(ctx)) return;
     auto* storage = Storage(ctx);
-    const auto realm = at<uint8_t>(at<void*>(ctx, 0), 0xbb);
-    void* terrain = storage ? at<void*>(storage, 0x478) : nullptr;
-    if (terrain && (!at<void*>(terrain, 0x1bf8) || at<uint64_t>(terrain, 0x1c00) > 256 || realm >= at<uint64_t>(terrain, 0x1c00)))
+    const auto realm = at<uint8_t>(at<void*>(ctx, 0), L.ctxRealm);
+    void* terrain = storage ? at<void*>(storage, L.storageTerrain) : nullptr;
+    if (terrain && (!at<void*>(terrain, L.terrainRealms) || at<uint64_t>(terrain, L.terrainCount) > 256 || realm >= at<uint64_t>(terrain, L.terrainCount)))
         terrain = nullptr;
     std::lock_guard guard(g_lock);
     if (g_world.storage && g_world.storage != storage) {
@@ -438,13 +405,13 @@ Ground Probe(float x, float y, float z, float& outY) {
     void* terrain = g_world.terrain;
     const uint8_t realm = g_world.realm;
     if (!terrain || !g_ray) return Ground::loading;
-    auto count = field<uint64_t>(terrain, 0x1c00);
-    auto* realms = field<uint8_t*>(terrain, 0x1bf8);
+    auto count = field<uint64_t>(terrain, L.terrainCount);
+    auto* realms = field<uint8_t*>(terrain, L.terrainRealms);
     if (!realms || !count || count > 256 || realm >= count) return Ground::unknown;
-    auto* grid = field<uint8_t*>(realms + size_t(realm) * 0x3870, 0);
+    auto* grid = field<uint8_t*>(realms + size_t(realm) * L.realmStride, 0);
     if (!grid) return Ground::unknown;
-    const uint32_t shift = field<uint32_t>(grid, 0x10), nx = field<uint32_t>(grid, 0x14), ny = field<uint32_t>(grid, 0x18);
-    const float ox = field<float>(grid, 0x70), oy = field<float>(grid, 0x74), oz = field<float>(grid, 0x78);
+    const uint32_t shift = field<uint32_t>(grid, L.gridShift), nx = field<uint32_t>(grid, L.gridShift + 4), ny = field<uint32_t>(grid, L.gridShift + 8);
+    const float ox = field<float>(grid, L.gridOrigin), oy = field<float>(grid, L.gridOrigin + 4), oz = field<float>(grid, L.gridOrigin + 8);
     if (shift > 12 || !nx || !ny || nx > 65536 || ny > 4096 || !std::isfinite(ox) || !std::isfinite(oy) || !std::isfinite(oz))
         return Ground::unknown;
     const double cell = double(uint64_t(1) << shift), width = nx * cell, height = ny * cell;
@@ -456,8 +423,8 @@ Ground Probe(float x, float y, float z, float& outY) {
     alignas(16) uint8_t hit[64]{};
     const uint8_t options[4] = {realm, 0, 1, 1};
     g_ray(hit, terrain, from, to, options);
-    if (!hit[0x12]) return Ground::loading;
-    if (hit[0x13]) {
+    if (!hit[L.hitAvailable]) return Ground::loading;
+    if (hit[L.hitAvailable + 1]) {
         const float found = field<float>(hit, 4);
         if (std::isfinite(found) && found >= bottom - 0.5f && found <= top + 0.5f) outY = found;
     }
@@ -466,7 +433,7 @@ Ground Probe(float x, float y, float z, float& outY) {
 
 // Caller holds g_lock. Queues the player's move to x, y, z.
 protocol::Answer QueueAt(uint32_t entity, uint64_t nonce, float x, float y, float z) {
-    if (g_paused || g_faulted || !entity || entity > 16) return protocol::Answer::unavailable;
+    if (!L.travel || g_paused || g_faulted || !entity || entity > 16) return protocol::Answer::unavailable;
     const uint64_t now = GetTickCount64();
     for (auto& r : g_requests)
         if (r.stage != Stage::none && r.entity == entity) {
@@ -646,7 +613,7 @@ void PlayerTick(void* ctx) {
             continue;
         }
         if (r.stage != Stage::resolving) continue;
-        void* queue = at<void*>(at<void*>(ctx, 0), 8);
+        void* queue = at<void*>(at<void*>(ctx, 0), L.ctxQueue);
         if (!queue || !transformRef[0]) continue;
         const auto* transform = static_cast<const uint8_t*>(transformRef[0]);
         float norm = 0;
@@ -656,13 +623,13 @@ void PlayerTick(void* ctx) {
         }
         if (!std::isfinite(norm) || std::fabs(norm - 1) > 0.05f) continue;
         if (!g_notify(queue, id, id)) continue;
-        auto* command = static_cast<uint8_t*>(g_queue(queue, static_cast<uint8_t*>(queue) + 0x10, 3, 0xbc, id));
+        auto* command = static_cast<uint8_t*>(g_queue(queue, static_cast<uint8_t*>(queue) + 0x10, 3, uint32_t(L.teleportCommandSize), id));
         if (!command) continue;
-        at<uint32_t>(command, 0xc) = 0x23384d40;
-        at<uint16_t>(command, 0x4c) = 0x50;
-        std::memset(command + 0x6c, 0, 0x50);
-        std::memcpy(command + 0x6c, transform, 0x38);
-        std::memcpy(command + 0x6c, r.target, sizeof(r.target));
+        at<uint32_t>(command, 0xc) = uint32_t(L.teleportHash);
+        at<uint16_t>(command, L.commandDataSizeAt) = 0x50;
+        std::memset(command + L.commandData, 0, 0x50);
+        std::memcpy(command + L.commandData, transform, 0x38);
+        std::memcpy(command + L.commandData, r.target, sizeof(r.target));
         r.storage = storage;
         r.stage = Stage::armed;
     }
@@ -683,13 +650,13 @@ bool ApplyTick(void* ctx, void* descriptors) {
     std::lock_guard guard(g_lock);
     for (auto& r : g_requests) {
         if (r.stage != Stage::armed || r.entity != id || r.storage != storage) continue;
-        void* wrapper = static_cast<uint8_t*>(descriptors) + 0x100;
+        void* wrapper = static_cast<uint8_t*>(descriptors) + L.applyTeleport;
         void* component = at<void*>(wrapper, 0);
-        if (!component || at<uint8_t>(component, 0x48)) return true;
+        if (!component || at<uint8_t>(component, L.teleportCancelled)) return true;
         const uint64_t now = GetTickCount64();
         if (now >= r.expires) {
             MarkDirty(wrapper);
-            at<uint8_t>(component, 0x48) = 1;
+            at<uint8_t>(component, L.teleportCancelled) = 1;
             r = {};
             Log("Hollow Halls Progression: travel request expired; movement cancelled");
             return true;
@@ -719,9 +686,9 @@ bool ApplyTick(void* ctx, void* descriptors) {
         }
         MarkDirty(wrapper);
         std::memcpy(component, r.target, sizeof(r.target));
-        at<uint32_t>(component, 0x38) = 0;
-        at<uint8_t>(component, 0x48) = 0;
-        at<uint8_t>(component, 0x49) = 0;
+        at<uint32_t>(component, L.teleportRelative) = 0;
+        at<uint8_t>(component, L.teleportCancelled) = 0;
+        at<uint8_t>(component, L.teleportFlag49) = 0;
         t_applied = {id, r.nonce};
         r.stage = Stage::applying;
         if (id < 17) g_players[id].travelled = now;
@@ -749,10 +716,10 @@ int Chat(void* store, uint8_t type, uint64_t* text, uint32_t senderHandle, uint6
     std::string_view line(reinterpret_cast<const char*>(text[0]), size_t(text[1]));
     if (!line.starts_with("/hh")) return 0;
     auto* client = g_client.load();
-    if (client && store == at<void*>(client, 0xf8)) {
+    if (client && store == at<void*>(client, L.clientChatStore)) {
         // This player's own chat: answers to its own questions go to the client side; every
         // protocol line is kept out of the chat window.
-        const auto own = at<uint32_t>(client, 0x46a154);  // 0x466b44 before the 2026-12-01 patch
+        const auto own = at<uint32_t>(client, L.clientHandle);
         if (own && senderHandle == own && !line.starts_with("/hhh1") && !line.starts_with("/hhq1") && !line.starts_with("/hht1"))
             if (auto handler = g_answers.load()) handler(line);
         return 2;
@@ -839,7 +806,7 @@ bool PlayerFirst(void* c, void* d, size_t n) {
     if (lease && ok && !g_faulted && !g_paused) {
         SafePlayer(c);
         if (Authority(c)) {
-            SafeWatchChests(c);
+            if (L.endChests) SafeWatchChests(c);
             DevGoto();
         }
     }
@@ -870,49 +837,37 @@ void ReceiveHook(void* s) {
     g_receive(s);
 }
 
-bool CallMatches(const GreeneyeHost* host, uint8_t* site, uint8_t* expected) {
-    uint8_t bytes[5]{};
-    host->read(site, bytes, 5);
-    int32_t rel = 0;
-    std::memcpy(&rel, bytes + 1, 4);
-    return bytes[0] == 0xe8 && site + 5 + rel == expected;
-}
-
 }  // namespace
 
+// The host side's hooks. Off (false) when a function it needs is missing from the layout table; the rest of the mod
+// keeps working (layout_table.cpp says which values each feature needs).
 bool Init(const GreeneyeHost* host) {
-    auto* player = host->find(kPlayerPattern, nullptr);
-    auto* apply = host->find(kApplyPattern, nullptr);
-    auto* next = host->find(kNextPattern, nullptr);
-    g_entityOf = reinterpret_cast<EntityFn>(host->find(kEntityPattern, nullptr));
-    g_dirty = reinterpret_cast<DirtyFn>(host->find(kDirtyPattern, nullptr));
-    g_ray = reinterpret_cast<RayFn>(host->find(kRayPattern, nullptr));
-    g_queue = reinterpret_cast<QueueFn>(host->find(kQueuePattern, nullptr));
-    g_notify = reinterpret_cast<NotifyFn>(host->find(kNotifyPattern, nullptr));
-    g_component = reinterpret_cast<ComponentFn>(host->find(kComponentPattern, nullptr));
-    auto* receive = host->find(kReceivePattern, nullptr);
-    if (!receive) receive = host->find(kReceivePattern2, nullptr);
-    auto* chat = host->find(kChatPattern, nullptr);
-    if (!player || !apply || !next || !g_entityOf || !g_dirty || !g_ray || !g_queue || !g_notify || !g_component || !receive || !chat) {
-        Log("Hollow Halls Progression: host signatures not found; disabled");
+    g_entityOf = reinterpret_cast<EntityFn>(L.entityOf);
+    g_dirty = reinterpret_cast<DirtyFn>(L.dirty);
+    g_ray = L.travel ? reinterpret_cast<RayFn>(L.ray) : nullptr;
+    g_queue = reinterpret_cast<QueueFn>(L.queue);
+    g_notify = reinterpret_cast<NotifyFn>(L.notify);
+    g_component = reinterpret_cast<ComponentFn>(L.component);
+    if (!L.saving) {
+        Log("Hollow Halls Progression: the game's player system is not where this version expects it; beacons are not saved on this host");
+        g_paused = true;
         return false;
     }
-    if (!CallMatches(host, player + 0x35, next) || !CallMatches(host, player + 0x11c6, next) || !CallMatches(host, apply + 0x31, next) ||
-        !CallMatches(host, apply + 0x7be, next)) {
-        Log("Hollow Halls Progression: player system call sites did not match; disabled");
-        return false;
+    g_playerFirst = reinterpret_cast<NextFn>(host->redirectCall(L.playerFirst, reinterpret_cast<void*>(PlayerFirst)));
+    g_playerMore = reinterpret_cast<NextFn>(host->redirectCall(L.playerMore, reinterpret_cast<void*>(PlayerMore)));
+    if (L.travel) {
+        g_applyFirst = reinterpret_cast<NextFn>(host->redirectCall(L.applyFirst, reinterpret_cast<void*>(ApplyFirst)));
+        g_applyMore = reinterpret_cast<NextFn>(host->redirectCall(L.applyMore, reinterpret_cast<void*>(ApplyMore)));
     }
-    g_playerFirst = reinterpret_cast<NextFn>(host->redirectCall(player + 0x35, reinterpret_cast<void*>(PlayerFirst)));
-    g_playerMore = reinterpret_cast<NextFn>(host->redirectCall(player + 0x11c6, reinterpret_cast<void*>(PlayerMore)));
-    g_applyFirst = reinterpret_cast<NextFn>(host->redirectCall(apply + 0x31, reinterpret_cast<void*>(ApplyFirst)));
-    g_applyMore = reinterpret_cast<NextFn>(host->redirectCall(apply + 0x7be, reinterpret_cast<void*>(ApplyMore)));
-    g_receive = reinterpret_cast<ReceiveFn>(host->hook(receive, reinterpret_cast<void*>(ReceiveHook), 13, nullptr, 0));
-    g_append = reinterpret_cast<AppendFn>(host->hook(chat, reinterpret_cast<void*>(AppendHook), 13, nullptr, 0));
+    if (L.requests) {
+        g_receive = reinterpret_cast<ReceiveFn>(host->hook(L.receive, reinterpret_cast<void*>(ReceiveHook), 13, nullptr, 0));
+        g_append = reinterpret_cast<AppendFn>(host->hook(L.chat, reinterpret_cast<void*>(AppendHook), 13, nullptr, 0));
+    }
 #ifdef HHP_DEV
     g_gotoFile = std::wstring(host->modDir) + L"goto.txt";
     g_playersFile = std::wstring(host->modDir) + L"players.txt";
 #endif
-    const bool ok = g_playerFirst && g_playerMore && g_applyFirst && g_applyMore && g_receive && g_append;
+    const bool ok = g_playerFirst && g_playerMore && (!L.travel || (g_applyFirst && g_applyMore)) && (!L.requests || (g_receive && g_append));
     if (!ok) Log("Hollow Halls Progression: host hooks could not be installed");
     g_paused = !ok;
     return ok;

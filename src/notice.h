@@ -51,6 +51,8 @@ inline std::vector<std::string> Wrap(std::string_view text,size_t width=56) {
     return lines;
 }
 bool Init(const GreeneyeHost* host,void** root);
+// How many features the layout table switched off: the player is told once (text::PartlyOff).
+void SetOffFeatures(int count);
 // The game's own text for a loca id (UI thread only); empty when it has none.
 std::string GameText(uint32_t locaId);
 // The language of the notices: [Messages] Language in the ini, else the game's own language.
