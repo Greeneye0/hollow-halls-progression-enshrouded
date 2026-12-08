@@ -1,0 +1,2 @@
+Sturdier against game updates: if a future Enshrouded update breaks something the mod relies on, only the parts that need it switch off, and everything else keeps working. This goes for the dedicated server part too.
+When that happens, a short notice in your language says part of the mod is off until it is updated, and greeneye\loader.log lists what is off.
