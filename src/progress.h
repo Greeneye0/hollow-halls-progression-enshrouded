@@ -1,9 +1,11 @@
 #pragma once
-// The host's record of which Return Beacons each player has reached (progress.txt in the mod's
-// folder), and the host's [Progress] settings. Players are told apart by their account (the hash
-// the game's chat carries for a remote player; kLocalPlayer for the person playing on the host).
+// The host's record of which Return Beacons each player has reached (progress.txt in
+// <game>\greeneye\hollow-halls-progression\ whichever folder the mod runs from), and the host's
+// [Progress] settings. Players are told apart by their account (the hash the game's chat carries
+// for a remote player; kLocalPlayer for the person playing on the host).
 #include "protocol.h"
 #include <cstdint>
+#include <string>
 
 namespace hhp::progress {
 
@@ -14,8 +16,10 @@ struct Settings {
     bool unlockAll = false;   // testing: every beacon counts as reached (progress.txt is unchanged)
 };
 
-// Reads the settings and the saved progress; dir ends with a backslash.
+// Reads the settings and the saved progress; dir (the folder the mod runs from) ends with a backslash.
 void Init(const wchar_t* dir);
+// The hollow-halls-progression.ini in use (the game folder's copy, else the one in the mod's folder).
+const std::wstring& SettingsIni();
 Settings Current();
 protocol::Masks Get(uint64_t account);
 bool Has(uint64_t account, int hall, int beacon);

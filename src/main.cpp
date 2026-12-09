@@ -26,7 +26,7 @@ using hhp_layout::L;
 template <class T>
 T& at(void* p, size_t n) { return *reinterpret_cast<T*>(static_cast<uint8_t*>(p) + n); }
 
-constexpr const char* kVersion = "1.0.7";
+constexpr const char* kVersion = "1.0.8";
 // The game's "Return Beacon" (its name in the game's text tables).
 constexpr uint32_t kReturnBeaconLoca = 2316234444u;
 
@@ -668,6 +668,7 @@ GREENEYE_MOD_START {
     if (!greeneye::ClaimProcess(L"HollowHallsProgression", host)) return false;
     const bool serverSide = host->side == kGreeneyeServer;
     progress::Init(host->modDir);
+    progress::Save(); // writes beacons added from a stray progress.txt (Kiln's Library) at once
     // Every game value this mod uses, found in this game version; a feature whose values are missing is off.
     {
         layout::Table table(layout::GameSource(host, Log), "Hollow Halls Progression");

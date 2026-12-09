@@ -2,6 +2,7 @@
 #define NOMINMAX
 #include "notice.h"
 #include "layout_table.h"
+#include "progress.h"
 #include <wincodec.h>
 #include <cwctype>
 #include <thread>
@@ -208,7 +209,7 @@ void DrawLoadingText(void* assets,float x,float y,float w,float h,uint64_t now,f
 }
 bool Init(const GreeneyeHost* host,void** uiRoot) {
     if(host->modDir){
-        auto ini=std::wstring(host->modDir)+L"hollow-halls-progression.ini";
+        const auto& ini=progress::SettingsIni();
         wchar_t value[32]{};
         GetPrivateProfileStringW(L"Messages",L"ShowNotices",L"true",value,32,ini.c_str());
         std::wstring v(value);for(auto& c:v)c=wchar_t(towlower(c));

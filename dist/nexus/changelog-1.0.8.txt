@@ -1,0 +1,2 @@
+Fixed: Return Beacons could seem lost after updating the mod while Kiln runs it. When your own copy of the mod is in greeneye\, Kiln runs it from a new folder for every version, so each update started with no saved beacons. Beacons are now always kept in the mod's folder in greeneye\, whichever folder runs it, and beacons saved in Kiln's older version folders are added back once. Thanks HadToRegister for the report.
+The settings file used is the one in that same folder, so your edits there count under Kiln too.
