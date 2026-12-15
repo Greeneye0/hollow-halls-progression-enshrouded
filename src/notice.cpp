@@ -1,5 +1,6 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
+#include "kiln_controls.h"
 #include "notice.h"
 #include "layout_table.h"
 #include "progress.h"
@@ -36,7 +37,9 @@ std::atomic<int> forced{-1},detected{-1}; // -1: not known yet (English)
 uint64_t nextDetect=0;
 Begin begin{};End end{},endLayer{},endLabel{};Size size{};Layer layer{};Named named{};Opaque opaque{};Label label{};DrawImage draw{};
 void** root=nullptr;
-std::mutex mutex;std::string heading,body;uint64_t until=0,started=0,revealMs=0;bool ready=false,showBanners=true;
+std::mutex mutex;std::string heading,body;uint64_t until=0,started=0,revealMs=0;bool ready=false;
+std::atomic<bool> showBanners{true};
+
 uint64_t Pack(float x,float y){float xy[]={x,y};uint64_t value;memcpy(&value,xy,8);return value;}
 struct Widget {alignas(16) uint8_t raw[0x80]{};void* handle(){return at<void*>(raw,8);}};
 struct Box {
@@ -207,6 +210,8 @@ void DrawLoadingText(void* assets,float x,float y,float w,float h,uint64_t now,f
     Centred(x,y+h-100,w,40,percent,static_cast<uint8_t*>(assets)+L.styleSmallText,Fade(0xffc8c0b4u,alpha*alpha));
 }
 }
+bool Banners(){return showBanners;}
+void Banners(bool on){showBanners=on;}
 bool Init(const GreeneyeHost* host,void** uiRoot) {
     if(host->modDir){
         const auto& ini=progress::SettingsIni();

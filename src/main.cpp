@@ -1,5 +1,6 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
+#include "kiln_controls.h"
 #include <windows.h>
 #include <atomic>
 #include <cmath>
@@ -26,7 +27,7 @@ using hhp_layout::L;
 template <class T>
 T& at(void* p, size_t n) { return *reinterpret_cast<T*>(static_cast<uint8_t*>(p) + n); }
 
-constexpr const char* kVersion = "1.0.8";
+constexpr const char* kVersion = "1.0.9";
 // The game's "Return Beacon" (its name in the game's text tables).
 constexpr uint32_t kReturnBeaconLoca = 2316234444u;
 
@@ -312,6 +313,7 @@ void CheckArrival(void* client, bool positioned, float px, float pz) {
 }
 
 void Travel(void* client, int hall, int beacon) {
+    if (!kiln_controls::link.enabled) return;
     const auto now = GetTickCount64();
     if (pending.nonce && now < pending.until) {
         notice::Show(notice::Say(text::Title), notice::Say(text::Busy), 3000);
@@ -354,6 +356,15 @@ void DevTrip();
 
 // Every frame from the command loop.
 void ClientFrame(void* app) {
+    auto& controls=kiln_controls::link;
+    if(controls.Poll("hollow-halls-progression")) {
+        controls.Field(1,controls.enabled);
+        bool show=hhp::notice::Banners();
+        if(controls.Field(2,show) && WritePrivateProfileStringW(L"Messages",L"ShowNotices",show?L"true":L"false",progress::SettingsIni().c_str()))
+            hhp::notice::Banners(show);
+        controls.Done();
+    }
+
     auto* client = GameClient(app);
     auto* world = client ? at<void*>(client, L.clientWorld) : nullptr;
     float x = 0, y = 0, z = 0;
@@ -538,7 +549,7 @@ int HallOfMarker(void* marker) {
 
 void AddBeacons(uint8_t* entries, void* marker) {
     menuCount = 0;
-    if (!entries || !marker || !L.menu) return;
+    if (!kiln_controls::link.enabled || !entries || !marker || !L.menu) return;
     const int hall = HallOfMarker(marker);
     if (hall < 0) return;
     const uint8_t mask = Hosting(GetTickCount64()) ? host::LocalMasks().hall[hall] : known.masks.hall[hall];

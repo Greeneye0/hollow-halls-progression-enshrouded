@@ -1,4 +1,5 @@
 #pragma once
+namespace hhp::notice { bool Banners(); void Banners(bool on); }
 #include "greeneye.h"
 #include "strings.h"
 #include <cstdint>

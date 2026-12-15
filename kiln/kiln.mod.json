@@ -1,0 +1,10 @@
+{
+  "id": "hollow-halls-progression-controls",
+  "name": "Hollow Halls Progression",
+  "author": "GreeneyeDS",
+  "side": "client",
+  "apiVersion": "0.2",
+  "version": "1.0.9",
+  "entryAssembly": "HollowHallsProgressionControls.dll",
+  "description": "Travel back to Return Beacons you've reached in the Hollow Halls."
+}
