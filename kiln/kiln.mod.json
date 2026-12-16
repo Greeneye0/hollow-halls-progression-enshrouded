@@ -1,8 +1,12 @@
 {
   "id": "hollow-halls-progression-controls",
-  "name": "Hollow Halls Progression",
+  "name": "Hollow Halls Progression - Optional Kiln Settings",
   "author": "GreeneyeDS",
   "side": "client",
+  "settingsFor": {
+    "engine": "greeneye",
+    "id": "hollow-halls-progression"
+  },
   "apiVersion": "0.2",
   "version": "1.0.9",
   "entryAssembly": "HollowHallsProgressionControls.dll",
