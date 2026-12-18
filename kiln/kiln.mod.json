@@ -1,14 +1,18 @@
 {
   "id": "hollow-halls-progression-controls",
-  "name": "Hollow Halls Progression - Optional Kiln Settings",
+  "name": "Hollow Halls Settings",
   "author": "GreeneyeDS",
+  "url": "https://www.nexusmods.com/enshrouded/mods/272",
   "side": "client",
   "settingsFor": {
     "engine": "greeneye",
     "id": "hollow-halls-progression"
   },
   "apiVersion": "0.2",
-  "version": "1.0.9",
+  "version": "1.0.10",
   "entryAssembly": "HollowHallsProgressionControls.dll",
-  "description": "Travel back to Return Beacons you've reached in the Hollow Halls."
+  "description": "Adds Hollow Halls Progression's settings and keys to Kiln. The mod also works without this. Travel back to Return Beacons you've reached in the Hollow Halls.",
+  "dependencies": {
+    "kiln": ">=0.2.0-dev.33.7"
+  }
 }

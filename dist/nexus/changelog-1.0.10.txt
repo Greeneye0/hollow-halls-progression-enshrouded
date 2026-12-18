@@ -1,0 +1,1 @@
+- Optional Kiln settings: pictures for Enabled and Show notices.

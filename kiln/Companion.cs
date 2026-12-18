@@ -9,9 +9,11 @@ namespace HollowHallsProgressionControls;
 
 public sealed class Preferences
 {
-[Comment("Show return beacons and allow local trips. Progress tracking and host rules continue. Disable both launcher entries to skip loading next time.")]
+[Comment("Click a Hollow Halls on the world map to return to a beacon you've reached. Progress tracking and host rules continue when this is off. Disable both launcher entries to skip loading next time.")]
+    [PreviewImage("previews/return-menu.png")]
     public bool Enabled { get; set; } = true;
-    [Comment("Show progress notices. The loading screen for a return trip remains available.")]
+    [Comment("Show a message when you reach a beacon or a trip fails. The loading screen for a return trip always shows.")]
+    [PreviewImage("previews/notice.png")]
     public bool ShowNotices { get; set; } = true;
 }
 
@@ -106,7 +108,8 @@ new(s=>s.Enabled?1:0,(s,v)=>s.Enabled=v!=0,0,1),
             if(separateColor && i>=6 && i<=8)continue;
             var f=Fields[i];
             int want=f.Read(prefs), offset=4*(i+1);
-            if(want!=last[i] || (initial && i==0 && want==0)){
+            if(want!=last[i] || (initial && i==0 && want==0) ||
+               (initial && Id=="continue" && i==1 && want==1)){ // a hidden address stays hidden
                 view.Write(128+offset,Math.Clamp(want,f.Min,f.Max)-f.Min+1);
                 last[i]=want;
             } else if(view.ReadInt32(128+offset)==0){
