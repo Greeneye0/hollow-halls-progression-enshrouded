@@ -9,7 +9,7 @@
     "id": "hollow-halls-progression"
   },
   "apiVersion": "0.2",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "entryAssembly": "HollowHallsProgressionControls.dll",
   "description": "Adds Hollow Halls Progression's settings and keys to Kiln. The mod also works without this. Travel back to Return Beacons you've reached in the Hollow Halls.",
   "dependencies": {

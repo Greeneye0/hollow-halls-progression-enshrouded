@@ -2,7 +2,7 @@
   "id": "hollow-halls-progression",
   "kilnSharedFunctions": "engine",
   "name": "Hollow Halls Progression",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "dll": "hollow-halls-progression.dll",
   "side": "both",
   "api": 2,

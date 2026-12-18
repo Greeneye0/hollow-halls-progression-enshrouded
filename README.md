@@ -4,7 +4,7 @@ Return to beacons you have unlocked in the Hollow Halls.
 
 ## One ZIP for standalone and Kiln
 
-Download **Hollow-Halls-Progression-1.0.10.zip** from [Releases](https://github.com/Greeneye0/hollow-halls-progression-enshrouded/releases/latest). Kiln is optional. Choose one method.
+Download **Hollow-Halls-Progression-1.0.11.zip** from [Releases](https://github.com/Greeneye0/hollow-halls-progression-enshrouded/releases/latest). Kiln is optional. Choose one method.
 
 **Standalone** — Close the game and copy `dbgcore.dll` and the `greeneye` folder beside `enshrouded.exe`. On Linux or Steam Deck, follow `LINUX.txt`. Only use the example INI if you need a new configuration.
 
