@@ -1,5 +1,6 @@
 {
   "id": "hollow-halls-progression",
+  "kilnSharedFunctions": "engine",
   "name": "Hollow Halls Progression",
   "version": "1.0.10",
   "dll": "hollow-halls-progression.dll",
